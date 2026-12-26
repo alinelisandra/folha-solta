@@ -221,5 +221,30 @@ $('chavef').onsubmit=async e=>{e.preventDefault();const b=$('liga'),c=$('chave')
 $('sai').onclick=()=>{copia.desligar();$('cfg').close()};
 /* os dois únicos números que saem daqui: baú atual e XP juntado nele */
 copia.iniciar(load,painel,()=>{const p=progress();return {a:p.lvl,b:p.have}});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+
+/* versão nova: a página confere versao.txt ao abrir e ao voltar para a frente, e se troca sozinha.
+   Os pontos e a chave ficam no localStorage, que nada aqui apaga. */
+const VERSAO='folha-717e1dfcad';
+if('serviceWorker' in navigator){
+ const sw=navigator.serviceWorker;let nova='',tocou=false,vendo=false;
+ sw.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+ /* não recarrega no meio de um toque, de um texto ou de uma janela aberta: fica para a próxima vez que abrir */
+ const livre=()=>!tocou&&!document.querySelector('dialog[open]')&&!['np','nv','nl'].some(i=>$(i).value);
+ const pronta=async v=>(await caches.has(v))&&!!(await (await caches.open(v)).match('./'));
+ const trocar=async v=>{
+  const r=await sw.getRegistration();await r?.update().catch(()=>{});
+  for(let n=0;n<20&&!(await pronta(v)&&r?.active&&!r.installing&&!r.waiting);n++)await new Promise(f=>setTimeout(f,500));
+  /* o iPhone às vezes prende o service worker antigo: tira só os arquivos guardados, e a página vem da rede */
+  if(!await pronta(v)){if(sessionStorage.getItem('folha-tentou')===v||!navigator.onLine)return;for(const k of await caches.keys())if(k.startsWith('folha-'))await caches.delete(k)}
+  if(sessionStorage.getItem('folha-tentou')===v)return;
+  nova=v;
+  if(livre()){sessionStorage.setItem('folha-tentou',v);location.reload()}};
+ const conferir=async()=>{if(vendo)return;vendo=true;
+  try{const r=await fetch('versao.txt',{cache:'no-store'}),v=r.ok?(await r.text()).trim():'';if(/^folha-\w+$/.test(v)&&v!==VERSAO)await trocar(v)}catch(e){}
+  vendo=false};
+ addEventListener('pointerdown',()=>{tocou=true},{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;tocou=false;
+  if(nova&&livre()){sessionStorage.setItem('folha-tentou',nova);location.reload()}else conferir()});
+ conferir();
+}
 }
