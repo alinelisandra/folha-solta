@@ -71,12 +71,12 @@ const RATE=5,item=i=>(data.wishlist.items||[]).find(x=>x.name===data.prizes[i]);
 const toXp=g=>g>0?Math.max(5,Math.round(g)*RATE):LEVEL;
 const cost=i=>toXp(item(i)?.gbp);
 /* dia a dia: soma os ganhos, abre os baús e só então desconta. O desconto nunca reabre conta de baú já aberto. */
-/* dias seguidos sem ganhar XP: os primeiros IDLE_FREE não custam nada; depois, cada um tira IDLE_CUT do que foi juntado para o baú atual. Hoje só conta quando acaba. */
-const IDLE_FROM='2026-12-26',IDLE_FREE=2,IDLE_CUT=.05;
+/* dias parados são os que ganham menos de IDLE_MIN XP, sem contar os descontos por fora de hora: os primeiros IDLE_FREE não custam nada; depois, cada um tira IDLE_CUT do que foi juntado para o baú atual. Hoje só conta quando acaba. */
+const IDLE_FROM='2026-12-26',IDLE_FREE=2,IDLE_CUT=.05,IDLE_MIN=10;
 const progress=()=>{let i=0,have=0,idle=0,lost=0;const ks=new Set(Object.keys(data.days));
  for(let d=new Date(IDLE_FROM+'T12:00');key(d)<today;d=add(d,1))ks.add(key(d));
  for(const k of [...ks].sort()){const d=data.days[k]||{},g=xp(d);have+=g;while(have>=cost(i))have-=cost(i++);have=Math.max(0,have-loss(d));
-  if(g)idle=lost=0;else if(k>=IDLE_FROM&&k<today&&++idle>IDLE_FREE){const h=Math.round(have*(1-IDLE_CUT));lost+=have-h;have=h}}
+  if(g>=IDLE_MIN)idle=lost=0;else if(k>=IDLE_FROM&&k<today&&++idle>IDLE_FREE){const h=Math.round(have*(1-IDLE_CUT));lost+=have-h;have=h}}
  return {lvl:i+1,have,need:cost(i),idle,lost}};
 const level=()=>progress().lvl;
 const until=i=>{const p=progress();let s=-p.have;for(let k=p.lvl-1;k<=i;k++)s+=cost(k);return s};
@@ -109,7 +109,7 @@ const render=()=>{
  const {lvl,have,need,idle,lost}=progress(),st=streak();
  $('lvl').textContent='Nível '+lvl+', '+TITLES[Math.min(lvl-1,TITLES.length-1)];
  $('xpbar').style.width=have/need*100+'%';$('xptxt').textContent=ready?nf(have)+' de '+nf(need)+' XP':'Carregando…';
- const rest=ready&&idle>=IDLE_FREE&&(have||lost);$('rest').hidden=!rest;if(rest)$('rest').textContent=(lost?'A pausa de '+idle+' dias levou '+nf(lost)+' XP. ':'Dois dias de descanso, sem perder nada. ')+'Qualquer missão hoje '+(lost?'já interrompe isso.':'guarda o que você juntou.')+' Se só esqueceu de anotar, preencha o dia e o XP volta.';
+ const rest=ready&&idle>=IDLE_FREE&&(have||lost);$('rest').hidden=!rest;if(rest)$('rest').textContent=(lost?'A pausa de '+idle+' dias levou '+nf(lost)+' XP. ':'Dois dias de descanso, sem perder nada. ')+'Ganhar '+IDLE_MIN+' XP hoje '+(lost?'já interrompe isso.':'guarda o que você juntou.')+' Se só esqueceu de anotar, preencha o dia e o XP volta.';
  $('goal').textContent=ready?prize(lvl-1)+', faltam '+nf(need-have)+' XP':'…';drawYear();
  $('streak').textContent=st;$('streaktxt').textContent=st===1?'dia seguido':'dias seguidos';
  const sd=new Date(sel+'T12:00'),m=monday(sd),w=weekXp(m),idx=Math.abs(Math.round(m.getTime()/6048e5))%BOSSES.length;
