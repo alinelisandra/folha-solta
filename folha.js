@@ -62,7 +62,9 @@ const drawYear=()=>{const y=+sel.slice(0,4),M=['jan','fev','mar','abr','mai','ju
  $('year').innerHTML=o;$('year').setAttribute('aria-label',n+' dias em movimento em '+y);$('yt').textContent='Dias em movimento, '+y};
 const PRIZES=['Um mimo de beleza ou estilo','Um passeio ou experiência','Um livro novo'];
 const mealsN=d=>(d.meals||[]).filter(Boolean).length;
-const xp=d=>!d?0:(d.move?10:0)+((d.train||[]).length?20:0)+((d.water||0)>=6?10:0)+(d.veg?10:0)+(mealsN(d)===3?10:0)+(d.sw||d.sweet?10:0);
+/* refeições marcadas no dia, em qualquer ordem: a 1ª vale 1 XP, a 2ª mais 2 e a 3ª mais 7 */
+const MEALS=[0,1,3,10];
+const xp=d=>!d?0:(d.move?10:0)+((d.train||[]).length?20:0)+((d.water||0)>=6?10:0)+(d.veg?10:0)+MEALS[mealsN(d)]+(d.sw||d.sweet?10:0);
 const loss=d=>(d.offS?5:0)+(d.offB?5:0);
 /* o preço em libras (gbp) do prêmio define o custo: £ 1 = 5 XP. Baú sem prêmio da wishlist custa LEVEL. */
 const RATE=5,item=i=>(data.wishlist.items||[]).find(x=>x.name===data.prizes[i]);
@@ -129,7 +131,7 @@ const render=()=>{
   group(quest('one',name('Me mexi hoje','+10 XP',d.move),tog('mv','Feito',d.move,()=>set({move:!d.move}))),
    quest('',name('Treino','bônus de +20 XP',train.length),grid('g4',['Musculação','Yoga','Cardio','Pilates'].map((n,i)=>tog('tr'+i,n,train.includes(n),()=>set({train:train.includes(n)?train.filter(x=>x!==n):[...train,n]})))))),
   group(quest('',name('Água',wa+' de 6 copos, +10 XP',wa>=6),grid('water',[less,cups,more])),
-   quest('',name('Refeições completas','as três, +10 XP',mealsN(d)===3),grid('g3',['Café','Almoço','Jantar'].map((n,i)=>tog('me'+i,n,meals[i],()=>set({meals:meals.map((v,j)=>j===i?!v:v)}))))),
+   quest('',name('Refeições completas','+1, +2 e +7 XP',mealsN(d)===3),grid('g3',['Café','Almoço','Jantar'].map((n,i)=>tog('me'+i,n,meals[i],()=>set({meals:meals.map((v,j)=>j===i?!v:v)}))))),
    quest('one',name('Frutas e verduras','+10 XP',d.veg),tog('vg','Comi',d.veg,()=>set({veg:!d.veg})))),
   group(sweets(d,set)));
  const n=Math.max(8,lvl+4,...Object.keys(data.prizes).map(i=>+i+1));
