@@ -64,8 +64,7 @@ const PRIZES=['Um mimo de beleza ou estilo','Um passeio ou experiência','Um liv
 const mealsN=d=>(d.meals||[]).filter(Boolean).length;
 /* refeições marcadas no dia, em qualquer ordem: a 1ª vale 1 XP, a 2ª mais 2 e a 3ª mais 7 */
 const MEALS=[0,1,3,10];
-const MOVE=10,TRAIN=20;
-const xp=d=>!d?0:(d.move?MOVE:0)+((d.train||[]).length?TRAIN:0)+((d.water||0)>=6?10:0)+(d.veg?10:0)+MEALS[mealsN(d)]+(d.sw||d.sweet?10:0);
+const xp=d=>!d?0:(d.move?10:0)+((d.train||[]).length?20:0)+((d.water||0)>=6?10:0)+(d.veg?10:0)+MEALS[mealsN(d)]+(d.sw||d.sweet?10:0);
 /* o máximo de um dia: movimento, treino, água, frutas e verduras, refeições e o combinado dos doces */
 const DAYMAX=xp({move:true,train:[1],water:6,veg:true,meals:[1,1,1],sw:'sem'});
 const loss=d=>(d.offS?5:0)+(d.offB?5:0);
@@ -76,14 +75,11 @@ const cost=i=>toXp(item(i)?.gbp);
 /* dia a dia: soma os ganhos, abre os baús e só então desconta. O desconto nunca reabre conta de baú já aberto. */
 /* dias parados são os que ganham menos de IDLE_MIN XP, sem contar os descontos por fora de hora: os primeiros IDLE_FREE não custam nada; depois, cada um tira IDLE_CUT do que foi juntado para o baú atual. Hoje só conta quando acaba. */
 const IDLE_FROM='2026-12-26',IDLE_FREE=2,IDLE_CUT=.05,IDLE_MIN=10;
-/* dia encerrado sem movimento nem treino tira STILL_CUT XP do baú atual, no máximo o que houver nele. Se o dia também tiver o desconto de dia parado, vale só o maior dos dois. */
-const STILL_FROM='2026-12-29',STILL_CUT=10;
+/* cuts guarda quanto cada dia parado tirou, para mostrar no dia e no total */
 const progress=()=>{let i=0,have=0,idle=0;const cuts={};const ks=new Set(Object.keys(data.days));
  for(let d=new Date(IDLE_FROM+'T12:00');key(d)<today;d=add(d,1))ks.add(key(d));
  for(const k of [...ks].sort()){const d=data.days[k]||{},g=xp(d);have+=g;while(have>=cost(i))have-=cost(i++);have=Math.max(0,have-loss(d));
-  let cut=k>=STILL_FROM&&k<today&&!moved(k)?STILL_CUT:0;
-  if(g>=IDLE_MIN)idle=0;else if(k>=IDLE_FROM&&k<today&&++idle>IDLE_FREE)cut=Math.max(cut,have-Math.round(have*(1-IDLE_CUT)));
-  cut=Math.min(cut,have);if(cut){have-=cut;cuts[k]=cut}}
+  if(g>=IDLE_MIN)idle=0;else if(k>=IDLE_FROM&&k<today&&++idle>IDLE_FREE){const h=Math.round(have*(1-IDLE_CUT));if(h<have)cuts[k]=have-h;have=h}}
  return {lvl:i+1,have,need:cost(i),cuts}};
 const level=()=>progress().lvl;
 const until=i=>{const p=progress();let s=-p.have;for(let k=p.lvl-1;k<=i;k++)s+=cost(k);return s};
@@ -123,12 +119,12 @@ const render=()=>{
  $('foe').style.opacity=w>=BOSS?.35:1;
  $('boss').textContent=BOSSES[idx];$('hp').style.width=Math.max(0,1-w/BOSS)*100+'%';
  $('hptxt').textContent=Math.max(0,BOSS-w)+' / '+BOSS;$('bosstxt').textContent=w>=BOSS?'Derrotado!':'';
- $('week').replaceChildren(...['S','T','Q','Q','S','S','D'].map((l,i)=>{const d=add(m,i),k=key(d),b=btn('w'+i,l,moved(k),()=>{sel=k;offOpen=false;render()});b.append(el('b','',d.getDate()));if(cuts[k])b.append(el('i','','−'+cuts[k]));b.setAttribute('aria-label',d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+(moved(k)?', em movimento':'')+(cuts[k]?', menos '+cuts[k]+' XP sem exercício':''));if(k===sel){b.classList.add('sel');b.setAttribute('aria-current','date')}b.disabled=!ready||k>today;return b}));
+ $('week').replaceChildren(...['S','T','Q','Q','S','S','D'].map((l,i)=>{const d=add(m,i),k=key(d),b=btn('w'+i,l,moved(k),()=>{sel=k;offOpen=false;render()});b.append(el('b','',d.getDate()));if(cuts[k])b.append(el('i','','−'+cuts[k]));b.setAttribute('aria-label',d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+(moved(k)?', em movimento':'')+(cuts[k]?', menos '+cuts[k]+' XP por dia parado':''));if(k===sel){b.classList.add('sel');b.setAttribute('aria-current','date')}b.disabled=!ready||k>today;return b}));
  const d=data.days[sel]||{};
  const go=k=>()=>{sel=k;offOpen=false;render()},prev=btn('wkp','Semana anterior',false,go(key(add(m,-1))));$('wk').replaceChildren(prev,...(key(add(m,7))<=today?[btn('wkn','Voltar para hoje',false,go(today))]:[]));
  $('daytitle').textContent=sd.toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','');$('daysub').textContent=(sel===today?'hoje, ':'')+sd.toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
  const got=xp(d),off=loss(d)+(cuts[sel]||0);$('dayxp').hidden=!ready;$('dayxp').replaceChildren(el('b','',got),' / '+DAYMAX+' XP',...(off?[el('span','','−'+off+' XP')]:[]));
- const gone=Object.values(cuts).reduce((a,x)=>a+x,0);$('semxt').hidden=!ready||!gone;$('semxt').textContent='Sem exercício: −'+nf(gone)+' XP';
+ const gone=Object.values(cuts).reduce((a,x)=>a+x,0);$('gone').textContent=ready?'Descontado: '+(gone?'−':'')+nf(gone)+' XP':'';
  $('tip').textContent=data.casa.dicas?.[sd.getDay()]||'';
  const set=p=>{const n={...d,...p},gain=xp(n)-xp(d);save('day-'+sel,n);if(gain>0)strike(gain)};
  const train=d.train||[],meals=d.meals||[false,false,false],wa=d.water||0;
@@ -232,7 +228,7 @@ copia.iniciar(load,painel,()=>{const p=progress();return {a:p.lvl,b:p.have}});
 
 /* versão nova: a página confere versao.txt ao abrir e ao voltar para a frente, e se troca sozinha.
    Os pontos e a chave ficam no localStorage, que nada aqui apaga. */
-const VERSAO='folha-7fa5ea0758';
+const VERSAO='folha-29e4247e64';
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;let nova='',tocou=false,vendo=false;
  sw.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
