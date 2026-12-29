@@ -72,13 +72,18 @@ const loss=d=>(d.offS?5:0)+(d.offB?5:0);
 const RATE=5,item=i=>(data.wishlist.items||[]).find(x=>x.name===data.prizes[i]);
 const toXp=g=>g>0?Math.max(5,Math.round(g)*RATE):LEVEL;
 const cost=i=>toXp(item(i)?.gbp);
+/* minutos de cardio, somados de segunda a domingo: só contam nos dias com Cardio marcado. O dia em que a soma chega a CARDIO ganha CARDIO_XP, uma vez por semana. */
+const CARDIO=200,CARDIO_XP=30,monday=d=>add(d,-((d.getDay()+6)%7));
+const cardioMin=(m,n=7)=>{let s=0;for(let i=0;i<n;i++){const d=data.days[key(add(m,i))];if((d?.train||[]).includes('Cardio'))s+=d.cardio||0}return s};
+const bonus=k=>{const d=new Date(k+'T12:00'),m=monday(d),n=(d.getDay()+6)%7;return cardioMin(m,n)<CARDIO&&cardioMin(m,n+1)>=CARDIO?CARDIO_XP:0};
+const dayXp=k=>xp(data.days[k])+bonus(k);
 /* dia a dia: soma os ganhos, abre os baús e só então desconta. O desconto nunca reabre conta de baú já aberto. */
 /* dias parados são os que ganham menos de IDLE_MIN XP, sem contar os descontos por fora de hora: os primeiros IDLE_FREE não custam nada; depois, cada um tira IDLE_CUT do que foi juntado para o baú atual. Hoje só conta quando acaba. */
 const IDLE_FROM='2026-12-26',IDLE_FREE=2,IDLE_CUT=.05,IDLE_MIN=10;
 /* cuts guarda quanto cada dia parado tirou, para mostrar no dia e no total */
 const progress=()=>{let i=0,have=0,idle=0;const cuts={};const ks=new Set(Object.keys(data.days));
  for(let d=new Date(IDLE_FROM+'T12:00');key(d)<today;d=add(d,1))ks.add(key(d));
- for(const k of [...ks].sort()){const d=data.days[k]||{},g=xp(d);have+=g;while(have>=cost(i))have-=cost(i++);have=Math.max(0,have-loss(d));
+ for(const k of [...ks].sort()){const d=data.days[k]||{},g=dayXp(k);have+=g;while(have>=cost(i))have-=cost(i++);have=Math.max(0,have-loss(d));
   if(g>=IDLE_MIN)idle=0;else if(k>=IDLE_FROM&&k<today&&++idle>IDLE_FREE){const h=Math.round(have*(1-IDLE_CUT));if(h<have)cuts[k]=have-h;have=h}}
  return {lvl:i+1,have,need:cost(i),cuts}};
 const level=()=>progress().lvl;
@@ -88,8 +93,7 @@ const pace=n=>{const d=Math.ceil(n/50),w=Math.round(d/7);return d<11?'cerca de '
 const money=x=>x.gbp>0?'£ '+nf(Math.round(x.gbp))+(x.est?' (estimado)':''):'';
 const moved=k=>{const d=data.days[k];return !!d&&(d.move||(d.train||[]).length>0)};
 const streak=()=>{let d=noon(),n=0;if(!moved(key(d)))d=add(d,-1);while(moved(key(d))){n++;d=add(d,-1)}return n};
-const monday=d=>add(d,-((d.getDay()+6)%7));
-const weekXp=m=>[0,1,2,3,4,5,6].reduce((s,i)=>s+xp(data.days[key(add(m,i))]),0);
+const weekXp=m=>[0,1,2,3,4,5,6].reduce((s,i)=>s+dayXp(key(add(m,i))),0);
 const prize=i=>data.prizes[i]??PRIZES[i%3];
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const btn=(id,label,on,fn)=>{const b=el('button',on?'on':'',label);b.id=id;b.type='button';b.disabled=!ready;b.onclick=fn;return b};
@@ -107,8 +111,9 @@ const sweets=(d,set)=>{
  q.append(el('p','mut','Fora de hora'),g);return q};
 const $k=(e,c)=>e.classList.add(c);
 let foe=-1;
-const render=()=>{
- const focus=document.activeElement?.id;
+/* digitando: redesenha tudo menos as missões, para o teclado do iPhone não fechar */
+const render=digitando=>{
+ const focus=document.activeElement?.id,caret=focus==='cmin'?$('cmin').selectionStart:null;
  const {lvl,have,need,cuts}=progress(),st=streak();
  $('lvl').textContent='Nível '+lvl+', '+TITLES[Math.min(lvl-1,TITLES.length-1)];
  $('xpbar').style.width=have/need*100+'%';$('xptxt').textContent=ready?nf(have)+' de '+nf(need)+' XP':'Carregando…';
@@ -123,17 +128,24 @@ const render=()=>{
  const d=data.days[sel]||{};
  const go=k=>()=>{sel=k;offOpen=false;render()},prev=btn('wkp','Semana anterior',false,go(key(add(m,-1))));$('wk').replaceChildren(prev,...(key(add(m,7))<=today?[btn('wkn','Voltar para hoje',false,go(today))]:[]));
  $('daytitle').textContent=sd.toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','');$('daysub').textContent=(sel===today?'hoje, ':'')+sd.toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
- const got=xp(d),off=loss(d)+(cuts[sel]||0);$('dayxp').hidden=!ready;$('dayxp').replaceChildren(el('b','',got),' / '+DAYMAX+' XP',...(off?[el('span','','−'+off+' XP')]:[]));
+ const got=dayXp(sel),off=loss(d)+(cuts[sel]||0);$('dayxp').hidden=!ready;$('dayxp').replaceChildren(el('b','',got),' / '+(DAYMAX+bonus(sel))+' XP',...(off?[el('span','','−'+off+' XP')]:[]));
  const gone=Object.values(cuts).reduce((a,x)=>a+x,0);$('gone').textContent=ready?'Descontado: '+(gone?'−':'')+nf(gone)+' XP':'';
  $('tip').textContent=data.casa.dicas?.[sd.getDay()]||'';
- const set=p=>{const n={...d,...p},gain=xp(n)-xp(d);save('day-'+sel,n);if(gain>0)strike(gain)};
+ const hits=f=>{const a=weekXp(m);f();const gain=weekXp(m)-a;if(gain>0)strike(gain)};
+ const set=p=>hits(()=>save('day-'+sel,{...data.days[sel],...p}));
  const train=d.train||[],meals=d.meals||[false,false,false],wa=d.water||0;
  const cups=el('div','cups');cups.setAttribute('aria-hidden','true');for(let i=0;i<6;i++)cups.append(el('i',i<wa?'f':''));
  const less=btn('wm','−',false,()=>set({water:Math.max(0,wa-1)}));less.setAttribute('aria-label','Tirar um copo');
  const more=btn('wp','+',false,()=>set({water:wa+1}));more.disabled=!ready||wa>=6;more.setAttribute('aria-label','Mais um copo');
- $('quests').replaceChildren(
+ const c=cardioMin(m),wkn=el('b','',nf(c)),wkt=el('span'),wkb=el('div','bar'),wkf=el('i'),wks=el('div','cardio'+(c>=CARDIO?' ok':''));wkf.style.width=Math.min(1,c/CARDIO)*100+'%';
+ wks.id='csem';wkt.append(wkn,' / '+CARDIO+' min');wkb.append(wkf);wks.append(el('span','','Cardio na semana, +'+CARDIO_XP+' XP'),wkt,wkb);
+ const box=el('label','min'),inp=el('input');inp.id='cmin';inp.inputMode='numeric';inp.maxLength=3;inp.autocomplete='off';inp.placeholder='0';inp.value=d.cardio||'';inp.disabled=!ready;
+ inp.oninput=()=>{const t=inp.value.replace(/\D/g,'');if(t!==inp.value)inp.value=t;hits(()=>save('day-'+sel,{...data.days[sel],cardio:+t},true))};
+ inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()};box.append(el('span','','Minutos de cardio'),inp);
+ const trainTap=n=>()=>{const on=!train.includes(n);set({train:on?[...train,n]:train.filter(x=>x!==n)});if(on&&n==='Cardio')$('cmin').focus()};
+ if(digitando===true)$('csem').replaceWith(wks);else $('quests').replaceChildren(
   group(quest('one',name('Me mexi hoje','+10 XP',d.move),tog('mv','Feito',d.move,()=>set({move:!d.move}))),
-   quest('',name('Treino','bônus de +20 XP',train.length),grid('g4',['Musculação','Yoga','Cardio','Pilates'].map((n,i)=>tog('tr'+i,n,train.includes(n),()=>set({train:train.includes(n)?train.filter(x=>x!==n):[...train,n]})))))),
+   quest('',name('Treino','bônus de +20 XP',train.length),grid('g4',['Musculação','Yoga','Cardio','Pilates'].map((n,i)=>tog('tr'+i,n,train.includes(n),trainTap(n)))),...(train.includes('Cardio')?[box]:[]),wks)),
   group(quest('',name('Água',wa+' de 6 copos, +10 XP',wa>=6),grid('water',[less,cups,more])),
    quest('',name('Refeições completas','+1, +2 e +7 XP',mealsN(d)===3),grid('g3',['Café','Almoço','Jantar'].map((n,i)=>tog('me'+i,n,meals[i],()=>set({meals:meals.map((v,j)=>j===i?!v:v)}))))),
    quest('one',name('Frutas e verduras','+10 XP',d.veg),tog('vg','Comi',d.veg,()=>set({veg:!d.veg})))),
@@ -152,7 +164,7 @@ const render=()=>{
  const won=[...wk].filter(k=>weekXp(new Date(k+'T12:00'))>=BOSS).length;
  $('badges').replaceChildren(...[['Primeiro passo',all.some(x=>xp(x)>0)],['7 dias seguidos em movimento',st>=7],['Primeiro chefe derrotado',won>=1],['10 treinos',all.filter(x=>(x.train||[]).length).length>=10],['Sereia: 7 dias com água completa',all.filter(x=>x.water>=6).length>=7]].map(([n,ok])=>{const li=el('li',ok?'ok':'');li.innerHTML=MED(ok);li.append(el('span','',n+(ok?'':' (falta)')));return li}));
  if(chest!==null)fill();
- if(focus&&document.activeElement?.id!==focus)$(focus)?.focus({preventScroll:true});
+ if(focus&&document.activeElement?.id!==focus){$(focus)?.focus({preventScroll:true});if(caret!==null)$('cmin')?.setSelectionRange(caret,caret)}
 };
 let hitT;
 const strike=n=>{const s=$('stage');s.classList.remove('go');void s.offsetWidth;$('hit').textContent='+'+n;s.classList.add('go');clearTimeout(hitT);hitT=setTimeout(()=>s.classList.remove('go'),1300)};
@@ -194,7 +206,7 @@ $('dlg').onclose=()=>{const i=chest;chest=null;$('c'+i)?.focus({preventScroll:tr
 /* dados: um documento por dia, mais prizes, claimed, wishlist e casa (dicas da rotina).
    copia.js guarda no aparelho e envia para o repositório privado. */
 const put=(o,id,v)=>{if(id.startsWith('day-'))o.days[id.slice(4)]=v;else if(id in o&&id!=='days')o[id]=v};
-const save=(id,val)=>{put(data,id,val);const ok=copia.guardar(id,val);render();$('status').textContent=ok?'Salvo':'Não consegui salvar neste aparelho. Toque de novo em instantes.'};
+const save=(id,val,digitando)=>{put(data,id,val);const ok=copia.guardar(id,val);render(digitando);$('status').textContent=ok?'Salvo':'Não consegui salvar neste aparelho. Toque de novo em instantes.'};
 const load=docs=>{const n=empty();for(const id in docs)put(n,id,docs[id].v);data=n;ready=true;render()};
 document.addEventListener('visibilitychange',()=>{const k=key(noon());if(!document.hidden&&k!==today){if(sel===today)sel=k;today=k;render()}});
 
@@ -228,7 +240,7 @@ copia.iniciar(load,painel,()=>{const p=progress();return {a:p.lvl,b:p.have}});
 
 /* versão nova: a página confere versao.txt ao abrir e ao voltar para a frente, e se troca sozinha.
    Os pontos e a chave ficam no localStorage, que nada aqui apaga. */
-const VERSAO='folha-29e4247e64';
+const VERSAO='folha-4a375ba2b2';
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;let nova='',tocou=false,vendo=false;
  sw.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
