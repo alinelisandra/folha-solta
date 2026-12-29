@@ -137,8 +137,8 @@ const render=digitando=>{
  const cups=el('div','cups');cups.setAttribute('aria-hidden','true');for(let i=0;i<6;i++)cups.append(el('i',i<wa?'f':''));
  const less=btn('wm','−',false,()=>set({water:Math.max(0,wa-1)}));less.setAttribute('aria-label','Tirar um copo');
  const more=btn('wp','+',false,()=>set({water:wa+1}));more.disabled=!ready||wa>=6;more.setAttribute('aria-label','Mais um copo');
- const c=cardioMin(m),wkn=el('b','',nf(c)),wkt=el('span'),wkb=el('div','bar'),wkf=el('i'),wks=el('div','cardio'+(c>=CARDIO?' ok':''));wkf.style.width=Math.min(1,c/CARDIO)*100+'%';
- wks.id='csem';wkt.append(wkn,' / '+CARDIO+' min');wkb.append(wkf);wks.append(el('span','','Cardio na semana, +'+CARDIO_XP+' XP'),wkt,wkb);
+ const c=cardioMin(m),wkn=el('b','',nf(c)),wkt=el('span','tot'),wkb=el('div','bar'),wkf=el('i'),wks=el('div','cardio'+(c>=CARDIO?' ok':''));wkf.style.width=Math.min(1,c/CARDIO)*100+'%';
+ wks.id='csem';wkt.append(wkn,' / '+CARDIO+' min');wkb.append(wkf);wks.append(name('Cardio na semana','+'+CARDIO_XP+' XP',c>=CARDIO),wkt,wkb);
  const box=el('label','min'),inp=el('input');inp.id='cmin';inp.inputMode='numeric';inp.maxLength=3;inp.autocomplete='off';inp.placeholder='0';inp.value=d.cardio||'';inp.disabled=!ready;
  inp.oninput=()=>{const t=inp.value.replace(/\D/g,'');if(t!==inp.value)inp.value=t;hits(()=>save('day-'+sel,{...data.days[sel],cardio:+t},true))};
  inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()};box.append(el('span','','Minutos de cardio'),inp);
@@ -240,7 +240,7 @@ copia.iniciar(load,painel,()=>{const p=progress();return {a:p.lvl,b:p.have}});
 
 /* versão nova: a página confere versao.txt ao abrir e ao voltar para a frente, e se troca sozinha.
    Os pontos e a chave ficam no localStorage, que nada aqui apaga. */
-const VERSAO='folha-4a375ba2b2';
+const VERSAO='folha-3b6dac97bc';
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;let nova='',tocou=false,vendo=false;
  sw.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
