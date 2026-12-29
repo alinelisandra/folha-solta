@@ -55,11 +55,12 @@ const pic=n=>`<svg viewBox="0 0 80 80" aria-hidden="true" stroke="#2b1a1c" strok
 let view='tipo';try{view=localStorage.getItem('heroina-view')||view}catch(e){}
 const setView=v=>{view=v;try{localStorage.setItem('heroina-view',v)}catch(e){}render()};
 /* tracker do ano: bolinha nos dias em movimento, traço fino nos outros dias já vividos */
+const META=200;
 const drawYear=()=>{const y=+sel.slice(0,4),M=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],first=Object.keys(data.days).sort()[0]||today;let o='',n=0;
  for(let d=1;d<=31;d++)o+=`<text x="14" y="${22+d*17}" text-anchor="end">${d}</text>`;
  M.forEach((m,c)=>{const x=38+c*31;o+=`<text x="${x}" y="16" text-anchor="middle">${m}</text>`;let a=0;const end=d=>{if(a){const y1=18+a*17,y2=18+(d-1)*17;o+=`<path d="M${x} ${y1}V${y2}" stroke="var(--mut)" stroke-width="1.2"/><circle cx="${x}" cy="${y1}" r="2"/><circle cx="${x}" cy="${y2}" r="2"/>`;a=0}};
   const last=new Date(y,c+1,0).getDate();for(let d=1;d<=last;d++){const k=key(new Date(y,c,d,12));if(moved(k)){end(d);n++;o+=`<circle cx="${x}" cy="${18+d*17}" r="5.6" fill="var(--rasp)"/>`}else if(k>=first&&k<today){if(!a)a=d}else{end(d);o+=k===today?`<circle cx="${x}" cy="${18+d*17}" r="5" fill="none" stroke="var(--rasp)" stroke-width="1.6"/>`:''}}end(last+1)});
- $('year').innerHTML=o;$('year').setAttribute('aria-label',n+' dias em movimento em '+y);$('yt').textContent='Dias em movimento, '+y};
+ $('year').innerHTML=o;$('year').setAttribute('aria-label',n+' dias em movimento em '+y);$('yt').textContent='Dias em movimento, '+y;$('yn').replaceChildren(el('b','',ready?n:'…'),' / '+META)};
 const PRIZES=['Um mimo de beleza ou estilo','Um passeio ou experiência','Um livro novo'];
 const mealsN=d=>(d.meals||[]).filter(Boolean).length;
 /* refeições marcadas no dia, em qualquer ordem: a 1ª vale 1 XP, a 2ª mais 2 e a 3ª mais 7 */
@@ -228,7 +229,7 @@ copia.iniciar(load,painel,()=>{const p=progress();return {a:p.lvl,b:p.have}});
 
 /* versão nova: a página confere versao.txt ao abrir e ao voltar para a frente, e se troca sozinha.
    Os pontos e a chave ficam no localStorage, que nada aqui apaga. */
-const VERSAO='folha-29e4247e64';
+const VERSAO='folha-265d424249';
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;let nova='',tocou=false,vendo=false;
  sw.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
