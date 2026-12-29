@@ -78,22 +78,19 @@ const cost=i=>toXp(item(i)?.gbp);
 const IDLE_FROM='2026-12-26',IDLE_FREE=2,IDLE_CUT=.05,IDLE_MIN=10;
 /* dia encerrado sem movimento nem treino tira STILL_CUT XP do baú atual, no máximo o que houver nele. Se o dia também tiver o desconto de dia parado, vale só o maior dos dois. */
 const STILL_FROM='2026-12-29',STILL_CUT=10;
-const progress=()=>{let i=0,have=0,idle=0,lost=0;const cuts={};const ks=new Set(Object.keys(data.days));
+const progress=()=>{let i=0,have=0,idle=0;const cuts={};const ks=new Set(Object.keys(data.days));
  for(let d=new Date(IDLE_FROM+'T12:00');key(d)<today;d=add(d,1))ks.add(key(d));
  for(const k of [...ks].sort()){const d=data.days[k]||{},g=xp(d);have+=g;while(have>=cost(i))have-=cost(i++);have=Math.max(0,have-loss(d));
   let cut=k>=STILL_FROM&&k<today&&!moved(k)?STILL_CUT:0;
-  if(g>=IDLE_MIN)idle=lost=0;else if(k>=IDLE_FROM&&k<today&&++idle>IDLE_FREE)cut=Math.max(cut,have-Math.round(have*(1-IDLE_CUT)));
-  cut=Math.min(cut,have);if(cut){have-=cut;cuts[k]=cut;if(g<IDLE_MIN)lost+=cut}}
- return {lvl:i+1,have,need:cost(i),idle,lost,cuts}};
+  if(g>=IDLE_MIN)idle=0;else if(k>=IDLE_FROM&&k<today&&++idle>IDLE_FREE)cut=Math.max(cut,have-Math.round(have*(1-IDLE_CUT)));
+  cut=Math.min(cut,have);if(cut){have-=cut;cuts[k]=cut}}
+ return {lvl:i+1,have,need:cost(i),cuts}};
 const level=()=>progress().lvl;
 const until=i=>{const p=progress();let s=-p.have;for(let k=p.lvl-1;k<=i;k++)s+=cost(k);return s};
 const nf=n=>n.toLocaleString('pt-BR');
 const pace=n=>{const d=Math.ceil(n/50),w=Math.round(d/7);return d<11?'cerca de '+d+(d===1?' dia':' dias'):'cerca de '+w+' semanas'};
 const money=x=>x.gbp>0?'£ '+nf(Math.round(x.gbp))+(x.est?' (estimado)':''):'';
 const moved=k=>{const d=data.days[k];return !!d&&(d.move||(d.train||[]).length>0)};
-/* dias já encerrados sem movimento nem treino, do primeiro dia anotado em diante, e quanto eles tiraram (cuts vem de progress) */
-const still=(cuts,from,to)=>{const first=Object.keys(data.days).sort()[0]||today;let n=0,x=0;for(let d=new Date((from>first?from:first)+'T12:00');key(d)<today&&key(d)<=to;d=add(d,1)){const k=key(d);if(!moved(k)){n++;x+=cuts[k]||0}}return [n,x]};
-const missed=(id,[n,x],t,end)=>{const p=$(id);p.hidden=!n&&!end;p.replaceChildren(...(n?[t+(n===1?'1 dia':nf(n)+' dias')+' sem exercício, ',el('b','',(x?'−':'')+nf(x)+' XP'),'.']:[]),...(end?[(n?' ':'')+end]:[]))};
 const streak=()=>{let d=noon(),n=0;if(!moved(key(d)))d=add(d,-1);while(moved(key(d))){n++;d=add(d,-1)}return n};
 const monday=d=>add(d,-((d.getDay()+6)%7));
 const weekXp=m=>[0,1,2,3,4,5,6].reduce((s,i)=>s+xp(data.days[key(add(m,i))]),0);
@@ -111,30 +108,28 @@ const sweets=(d,set)=>{
  const q=quest('',name('Meu combinado com os doces','só à noite, porção pequena, +10 XP',d.sw||d.sweet),grid('g2',[tog('swn','Docinho à noite',d.sw==='noite',pick('noite')),tog('sws','Não quis doce',d.sw==='sem',pick('sem'))]));
  if(!offOpen&&!any){q.append(btn('ofx','Anotar algo fora de hora',false,()=>{offOpen=true;render();$('ofs').focus()}));$k(q.lastChild,'more');return q}
  const g=grid('g2',[tog('ofs','Doce, −5 XP',d.offS,()=>set({offS:!d.offS})),tog('ofb','Belisco, −5 XP',d.offB,()=>set({offB:!d.offB}))]);for(const b of g.children)$k(b,'soft');
- q.append(el('p','mut',any?'Anotado. O seu docinho da noite continua valendo.':'Fora de hora'),g);return q};
+ q.append(el('p','mut','Fora de hora'),g);return q};
 const $k=(e,c)=>e.classList.add(c);
 let foe=-1;
 const render=()=>{
  const focus=document.activeElement?.id;
- const {lvl,have,need,idle,lost,cuts}=progress(),st=streak();
+ const {lvl,have,need,cuts}=progress(),st=streak();
  $('lvl').textContent='Nível '+lvl+', '+TITLES[Math.min(lvl-1,TITLES.length-1)];
  $('xpbar').style.width=have/need*100+'%';$('xptxt').textContent=ready?nf(have)+' de '+nf(need)+' XP':'Carregando…';
- const rest=ready&&idle>=IDLE_FREE&&(have||lost);$('rest').hidden=!rest;if(rest)$('rest').textContent=(lost?'A pausa de '+idle+' dias levou '+nf(lost)+' XP. ':'Dois dias de descanso, sem perder nada. ')+'Um pouco de movimento hoje '+(lost?'já interrompe isso.':'guarda o que você juntou.')+' Se só esqueceu de anotar, preencha o dia e o XP volta.';
  $('goal').textContent=ready?prize(lvl-1)+', faltam '+nf(need-have)+' XP':'…';drawYear();
  $('streak').textContent=st;$('streaktxt').textContent=st===1?'dia seguido':'dias seguidos';
  const sd=new Date(sel+'T12:00'),m=monday(sd),w=weekXp(m),idx=Math.abs(Math.round(m.getTime()/6048e5))%BOSSES.length;
  if(foe!==idx){foe=idx;$('foe').innerHTML=ART[idx]}
  $('foe').style.opacity=w>=BOSS?.35:1;
  $('boss').textContent=BOSSES[idx];$('hp').style.width=Math.max(0,1-w/BOSS)*100+'%';
- $('hptxt').textContent=Math.max(0,BOSS-w)+' / '+BOSS;$('bosstxt').textContent=w>=BOSS?'Derrotado! A semana é sua.':'Cada XP desta semana é um golpe.';
- $('week').replaceChildren(...['S','T','Q','Q','S','S','D'].map((l,i)=>{const d=add(m,i),k=key(d),b=btn('w'+i,l,moved(k),()=>{sel=k;offOpen=false;render()});b.append(el('b','',d.getDate()));b.setAttribute('aria-label',d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+(moved(k)?', em movimento':''));if(k===sel){b.classList.add('sel');b.setAttribute('aria-current','date')}b.disabled=!ready||k>today;return b}));
- missed('semx',ready?still(cuts,key(m),key(add(m,6))):[0],'Nesta semana: ',ready&&key(m)===key(monday(noon()))&&!moved(today)?'Exercício hoje ainda vale '+(MOVE+TRAIN)+' XP'+(today>=STILL_FROM?' e evita perder '+STILL_CUT:'')+'.':'');
- missed('semxt',ready?still(cuts,'',today):[0],'Desde o começo: ','');
+ $('hptxt').textContent=Math.max(0,BOSS-w)+' / '+BOSS;$('bosstxt').textContent=w>=BOSS?'Derrotado!':'';
+ $('week').replaceChildren(...['S','T','Q','Q','S','S','D'].map((l,i)=>{const d=add(m,i),k=key(d),b=btn('w'+i,l,moved(k),()=>{sel=k;offOpen=false;render()});b.append(el('b','',d.getDate()));if(cuts[k])b.append(el('i','','−'+cuts[k]));b.setAttribute('aria-label',d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+(moved(k)?', em movimento':'')+(cuts[k]?', menos '+cuts[k]+' XP sem exercício':''));if(k===sel){b.classList.add('sel');b.setAttribute('aria-current','date')}b.disabled=!ready||k>today;return b}));
  const d=data.days[sel]||{};
  const go=k=>()=>{sel=k;offOpen=false;render()},prev=btn('wkp','Semana anterior',false,go(key(add(m,-1))));$('wk').replaceChildren(prev,...(key(add(m,7))<=today?[btn('wkn','Voltar para hoje',false,go(today))]:[]));
  $('daytitle').textContent=sd.toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','');$('daysub').textContent=(sel===today?'hoje, ':'')+sd.toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
- const got=xp(d),off=loss(d);$('dayxp').hidden=!ready;$('dayxp').replaceChildren(el('b','',got+' XP'),(got===1?' conquistado':' conquistados')+(sel===today?' hoje':' neste dia')+', de '+DAYMAX,...(off?[el('span','','Fora de hora: −'+off+' XP')]:[]),...(cuts[sel]?[el('span','','Sem exercício: −'+cuts[sel]+' XP')]:[]));
- $('tip').textContent=data.casa.dicas?.[sd.getDay()]||'10 minutinhos já valem: dançar na sala, caminhar, alongar.';
+ const got=xp(d),off=loss(d)+(cuts[sel]||0);$('dayxp').hidden=!ready;$('dayxp').replaceChildren(el('b','',got),' / '+DAYMAX+' XP',...(off?[el('span','','−'+off+' XP')]:[]));
+ const gone=Object.values(cuts).reduce((a,x)=>a+x,0);$('semxt').hidden=!ready||!gone;$('semxt').textContent='Sem exercício: −'+nf(gone)+' XP';
+ $('tip').textContent=data.casa.dicas?.[sd.getDay()]||'';
  const set=p=>{const n={...d,...p},gain=xp(n)-xp(d);save('day-'+sel,n);if(gain>0)strike(gain)};
  const train=d.train||[],meals=d.meals||[false,false,false],wa=d.water||0;
  const cups=el('div','cups');cups.setAttribute('aria-hidden','true');for(let i=0;i<6;i++)cups.append(el('i',i<wa?'f':''));
@@ -237,7 +232,7 @@ copia.iniciar(load,painel,()=>{const p=progress();return {a:p.lvl,b:p.have}});
 
 /* versão nova: a página confere versao.txt ao abrir e ao voltar para a frente, e se troca sozinha.
    Os pontos e a chave ficam no localStorage, que nada aqui apaga. */
-const VERSAO='folha-c6c58b7511';
+const VERSAO='folha-7fa5ea0758';
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;let nova='',tocou=false,vendo=false;
  sw.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
