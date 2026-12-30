@@ -297,7 +297,7 @@ copia.iniciar(load,painel,()=>{const p=progress();return {a:p.lvl,b:p.have}});
 
 /* versão nova: a página confere versao.txt ao abrir e ao voltar para a frente, e se troca sozinha.
    Os pontos e a chave ficam no localStorage, que nada aqui apaga. */
-const VERSAO='folha-6642511d12';
+const VERSAO='folha-c59c58e8cc';
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;let nova='',tocou=false,vendo=false;
  sw.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
