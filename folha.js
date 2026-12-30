@@ -212,25 +212,32 @@ let ed=null;
 const edFixos=()=>Math.max(level()-1,...Object.keys(data.claimed).map(i=>+i+1));
 const edFoto=()=>JSON.stringify([edFixos(),data.prizes,data.wishlist]);
 const edNovo=()=>{const f=edFixos(),p=list(data.prizes),on=p.slice(f).filter(Boolean),em=new Set(p);
- ed={f,on,off:(data.wishlist.items||[]).map(x=>x.name).filter(n=>!em.has(n)),foto:edFoto(),ini:on.join('\n'),de:{},puxa:null}};
+ ed={f,on,off:(data.wishlist.items||[]).map(x=>x.name).filter(n=>!em.has(n)),foto:edFoto(),ini:on.join('\n'),de:{},out:new Set(),puxa:null}};
 const edPrizes=()=>({...Object.fromEntries(Object.entries(data.prizes).filter(([i])=>+i<ed.f)),...Object.fromEntries(ed.on.map((n,i)=>[ed.f+i,n]))});
-const edMudou=()=>ed.on.join('\n')!==ed.ini;
+const edMudou=()=>ed.on.join('\n')!==ed.ini||ed.out.size>0;
 const edConta=()=>{
  [...$('edon').children].forEach((r,i)=>r.querySelector('small').textContent=(ed.f+i+1)+'º, '+nf(toXp(extra(ed.on[i]).gbp))+' XP');
  const era=data.prizes,a=level();let b=a;try{data.prizes=edPrizes();b=level()}finally{data.prizes=era}
- $('edmsg').textContent=b>a?'Ao salvar, '+(b-a===1?'1 baú abre':b-a+' baús abrem')+' com o XP que você já tem.':'';
+ edCalma();$('edmsg').textContent=b>a?'Ao salvar, '+(b-a===1?'1 baú abre':b-a+' baús abrem')+' com o XP que você já tem.':'';
  $('edsalva').disabled=!edMudou()};
+const ICO={ativo:'<path d="M2 12q10-14 20 0-10 14-20 0z"/><circle cx="12" cy="12" r="3.2"/>',inativo:'<path d="M2 12q10-14 20 0-10 14-20 0zM4 20L20 4"/>',lixo:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'};
+const ico=(c,k,t)=>{const b=el('button',c);b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO[k]+'</svg>';b.setAttribute('aria-label',t);return b};
+/* excluir pede dois toques; o primeiro perde a validade em 4 segundos ou ao tocar em outra coisa */
+let edT;
+const edCalma=()=>{clearTimeout(edT);for(const b of $('edlg').querySelectorAll('.ex.sim')){b.classList.remove('sim');const m=b.parentNode.querySelector('small');m.textContent=b.dataset.era;b.setAttribute('aria-label','Excluir '+b.parentNode.dataset.n)}};
+const edExclui=(b,n,de)=>{if(b.classList.contains('sim')){de.splice(de.indexOf(n),1);ed.out.add(n);edMostra();return}
+ edCalma();const m=b.parentNode.querySelector('small');b.dataset.era=m.textContent;m.textContent='Toque de novo para excluir';b.classList.add('sim');b.setAttribute('aria-label','Confirmar: excluir '+n);edT=setTimeout(edCalma,4000)};
 const edLinha=(n,on)=>{
- const row=el('div','ei'),tx=el('span','',n),b=el('button','lk',on?'Desativar':'Reativar');row.dataset.n=n;tx.append(el('small','',on?'':nf(toXp(extra(n).gbp))+' XP'));
- b.type='button';b.setAttribute('aria-label',b.textContent+' '+n);
+ const row=el('div','ei'),tx=el('span','',n),b=ico('lk',on?'ativo':'inativo',(on?'Desativar ':'Reativar ')+n),x=ico('ex','lixo','Excluir '+n);row.dataset.n=n;tx.append(el('small','',on?'':nf(toXp(extra(n).gbp))+' XP'));
+ x.onclick=()=>edExclui(x,n,on?ed.on:ed.off);
  b.onclick=()=>{const de=on?ed.on:ed.off,i=de.indexOf(n);de.splice(i,1);if(on){ed.de[n]=i;ed.off.unshift(n)}else ed.on.splice(ed.de[n]??ed.on.length,0,n);
   edMostra();if(!on){const r=edAcha(n);r.scrollIntoView({block:'center'});r.classList.add('novo')}};
  if(on){const h=el('button','pega');h.type='button';h.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg>';h.setAttribute('aria-label','Mover '+n+'. Arraste ou use as setas');
-  h.onpointerdown=e=>{if(e.button===0&&e.isPrimary){e.preventDefault();edPuxa(row,h,e)}};
+  h.onpointerdown=e=>{if(e.button===0&&e.isPrimary){e.preventDefault();edCalma();edPuxa(row,h,e)}};
   h.onkeydown=e=>{const d={ArrowUp:-1,ArrowDown:1}[e.key],i=ed.on.indexOf(n),j=i+d;if(!d)return;e.preventDefault();if(ed.puxa||j<0||j>=ed.on.length)return;
    ed.on.splice(i,1);ed.on.splice(j,0,n);edMostra();edAcha(n).querySelector('.pega').focus()};
   row.append(h)}
- const fig=el('i');fig.innerHTML=pic(n);row.append(fig,tx,b);return row};
+ const fig=el('i');fig.innerHTML=pic(n);row.append(fig,tx,b,x);return row};
 const edAcha=n=>[...$('edon').children].find(r=>r.dataset.n===n);
 const edMostra=()=>{
  $('edfix').textContent=ed.f?(ed.f===1?'1 baú já aberto fica como está.':ed.f+' baús já abertos ficam como estão.'):'';
@@ -253,10 +260,9 @@ const edPuxa=(row,h,e0)=>{
 const edConfere=()=>{if(ed.foto===edFoto())return;const mexeu=edMudou()||ed.puxa;ed.puxa?.();edNovo();edMostra();if(mexeu)$('edmsg').textContent='Os baús mudaram em outro aparelho. Confira e edite de novo.'};
 $('edita').onclick=()=>{edNovo();edMostra();$('edlg').showModal();$('edlg').scrollTop=0};
 $('edsalva').onclick=()=>{
- const p=edPrizes(),items=data.wishlist.items||[],soltos=ed.off.filter(n=>!items.some(x=>x.name===n));ed=null;$('edlg').close();
+ const p=edPrizes(),out=ed.out,era=data.wishlist.items||[],items=era.filter(x=>!out.has(x.name)),soltos=ed.off.filter(n=>!items.some(x=>x.name===n));ed=null;$('edlg').close();
  /* prêmio antigo que só existia no baú: entra na wishlist para poder voltar */
- if(soltos.length)save('wishlist',{items:[...items,...soltos.map(name=>({name}))]});
- save('prizes',p)};
+ save('prizes',p);if(soltos.length||items.length<era.length)save('wishlist',{items:[...items,...soltos.map(name=>({name}))]})};
 $('edfecha').onclick=()=>$('edlg').close();$('edlg').onclick=e=>{if(e.target===$('edlg')&&!edMudou())$('edlg').close()};
 $('edlg').onclose=()=>{ed?.puxa?.();ed=null;$('edita').focus({preventScroll:true})};
 
@@ -297,7 +303,7 @@ copia.iniciar(load,painel,()=>{const p=progress();return {a:p.lvl,b:p.have}});
 
 /* versão nova: a página confere versao.txt ao abrir e ao voltar para a frente, e se troca sozinha.
    Os pontos e a chave ficam no localStorage, que nada aqui apaga. */
-const VERSAO='folha-c59c58e8cc';
+const VERSAO='folha-80bb65fd32';
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;let nova='',tocou=false,vendo=false;
  sw.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
