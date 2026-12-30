@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="Jornada"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#3f1521" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1a0a10" media="(prefers-color-scheme:dark)">
 <link rel="preload" href="fontes/lora-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="estilo.css?v=folha-1f9fb478e0"></head><body>
+<link rel="stylesheet" href="estilo.css?v=folha-8466b3766d"></head><body>
 <div class="aviso" id="aviso" hidden><span id="atxt"></span><button class="main" id="abre"></button></div>
 <main><div class="book paper">
 <div class="page"><header class="title"><h1>Jornada da Heroína</h1></header>
@@ -38,7 +38,7 @@
 <section class="check" aria-label="Semana em movimento"><div class="week" id="week"></div><div class="wk" id="wk"></div></section>
 <div id="quests"></div><span id="status" role="status"></span><section class="wins"><h2>Conquistas</h2><ul id="badges"></ul></section></div>
 <section class="track page"><div class="ano"><h3 id="yt">Dias em movimento</h3><span id="yn"></span></div><svg id="year" viewBox="0 0 400 560" role="img"></svg></section></div>
-<section class="loot"><h2>Baús da wishlist</h2><details><summary>Regras</summary><p>Cada £ 1 do prêmio custa 5 XP, então um dia de 50 XP vale £ 10. Toque em um prêmio para ver a loja, trocar ou corrigir o preço.</p><p>Pode descansar até 2 dias seguidos sem perder nada. Do 3º em diante, cada dia com menos de 10 XP leva 5% do que você juntou para o baú atual. Baús abertos continuam abertos.</p></details><div class="views" id="views"></div><div class="chests" id="chests"></div>
+<section class="loot"><h2>Baús da wishlist</h2><details><summary>Regras</summary><p>Cada £ 1 do prêmio custa 5 XP, então um dia de 50 XP vale £ 10. Toque em um prêmio para ver a loja, trocar ou corrigir o preço.</p><p>Pode descansar até 2 dias seguidos sem perder nada. Do 3º em diante, cada dia com menos de 10 XP leva 5% do que você juntou para o baú atual. Baús abertos continuam abertos.</p></details><div class="views" id="views"></div><button class="edita" id="edita" disabled>Editar baús</button><div class="chests" id="chests"></div>
 <h3>Novo prêmio</h3><form class="add" id="addf"><input id="np" maxlength="120" autocomplete="off" required placeholder="O que você quer ganhar" aria-label="Nome do prêmio"><input id="nv" class="v" type="number" inputmode="decimal" min="1" step="any" required placeholder="Preço em £" aria-label="Preço em libras"><input id="nl" type="url" placeholder="Link da loja (opcional)" aria-label="Link da loja"><button class="main">Criar baú</button></form><p id="nmsg" role="status"></p><div class="copia"><span id="ctxt" role="status"></span><button id="cbtn">Cópia dos pontos</button></div></section>
 
 </main>
@@ -48,6 +48,10 @@
 <div id="pick"><form class="add" id="valf"><label for="val">Preço em £</label><input id="val" class="v" type="number" inputmode="decimal" min="1" step="any" required><button>Salvar preço</button><button type="button" id="rm"></button></form><h4>Trocar por outro prêmio</h4><div id="wl"></div></div>
 <div class="foot"><button id="close">Fechar</button></div></dialog>
 
+<dialog id="edlg" class="paper" aria-labelledby="edt"><h3 id="edt">Editar baús</h3><p class="mut" id="edfix"></p>
+<div id="edon"></div><h4 id="edofft">Desativados</h4><div id="edoff"></div>
+<div class="foot" id="edpe"><p id="edmsg" role="status"></p><div class="g2"><button id="edfecha">Cancelar</button><button class="main" id="edsalva">Salvar</button></div></div></dialog>
+
 <dialog id="cfg" class="paper" aria-labelledby="cft"><h3 id="cft">Cópia dos pontos</h3><p id="cestado"></p>
 <div id="instala" hidden><p>O iPhone separa o que fica salvo no Safari do que fica salvo no ícone. Por isso, conecte só depois de abrir pelo ícone:</p><ol><li>Toque em Compartilhar.</li><li>Escolha Adicionar à Tela de Início.</li><li>Abra o jogo pelo ícone novo e conecte lá.</li></ol></div>
 <div id="conecta"><p>A chave fica guardada só neste aparelho e serve para trazer e copiar seus pontos no seu repositório privado.</p><a id="novachave" target="_blank" rel="noopener">Criar uma chave no GitHub</a>
@@ -55,4 +59,4 @@
 <p id="cmsg" role="status"></p><button id="sai" hidden>Desconectar este aparelho</button>
 <div class="foot"><button id="cfecha">Fechar</button></div></dialog>
 
-<script src="copia.js?v=folha-1f9fb478e0"></script><script src="folha.js?v=folha-1f9fb478e0"></script></body></html>
+<script src="copia.js?v=folha-8466b3766d"></script><script src="folha.js?v=folha-8466b3766d"></script></body></html>
