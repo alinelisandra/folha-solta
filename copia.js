@@ -1,7 +1,8 @@
 'use strict';
 /* Guarda os pontos no aparelho e mantém uma cópia num repositório privado do GitHub.
    O mural é um gist secreto só com dois números, a e b, que o widget lê sem chave.
-   Cada documento leva a hora em que mudou (t); ao juntar aparelho e GitHub, vale o mais recente. */
+   Cada documento leva a hora em que mudou (t); ao juntar aparelho e GitHub, vale o mais recente.
+   Nos dias, cada item leva a própria hora (f), e a junção é item por item: dois aplicativos podem marcar o mesmo dia. */
 const copia=(()=>{
 const REPO='gaveta',ARQ='a.json',MURAL='n.json',API='https://api.github.com';
 const LINK='https://github.com/settings/personal-access-tokens/new?name=gaveta&expires_in=366&contents=write&gists=write';
@@ -35,11 +36,41 @@ const baixar=async c=>{
 };
 const enviar=(c,sha,d)=>pedir(c.chave,rota(c)+'/contents/'+ARQ,{method:'PUT',body:JSON.stringify({message:'a',content:paraB64(JSON.stringify({versao:1,docs:d},null,1)),...(sha?{sha}:{})})});
 
+/* os itens de um dia; cada refeição conta como um item */
+const partes=v=>{const p={...v};if(Array.isArray(p.meals)){p.meals.forEach((x,i)=>{p['meals.'+i]=!!x});delete p.meals}return p};
+const inteiro=p=>{const v={};for(const k in p)if(k.startsWith('meals.'))(v.meals??=[false,false,false])[+k.slice(6)]=p[k];else v[k]=p[k];return v};
+const igual=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const mesmos=(a,b)=>{const x=partes(a),y=partes(b);return [...new Set([...Object.keys(x),...Object.keys(y)])].every(k=>igual(x[k],y[k]))};
+/* um dia sem horas por item vale inteiro pela hora do dia */
+const hora=(d,k)=>d.f?d.f[k]??0:d.t;
+const juntarDia=(aqui,la)=>{
+ const a=partes(aqui.v),b=partes(la.v),p={},f={};
+ for(const k of new Set([...Object.keys(b),...Object.keys(a)])){
+  const deLa=!(k in a)||(k in b&&hora(la,k)>=hora(aqui,k));
+  p[k]=deLa?b[k]:a[k];f[k]=hora(deLa?la:aqui,k)}
+ return {t:Math.max(aqui.t,la.t),v:inteiro(p),f};
+};
+/* só o que mudou ganha a hora nova; um item que nasce vazio não passa por cima de ninguém */
+const horas=(antes,v,t)=>{
+ const a=antes?partes(antes.v):{},b=partes(v),f={};
+ for(const k in b)f[k]=k in a?(igual(a[k],b[k])?hora(antes,k):t):b[k]?t:0;
+ return f;
+};
+const ehDia=id=>id.startsWith('day-');
+
 /* junta o que veio do GitHub; devolve se ainda há algo daqui para enviar */
 const juntar=(la,primeira)=>{
  let mudou=false,falta=false;
- for(const id in la)if(!docs[id]||primeira||la[id].t>docs[id].t){docs[id]=la[id];mudou=true}
- for(const id in docs)if(!la[id]||docs[id].t>la[id].t)falta=true;
+ for(const id in la){
+  if(docs[id]&&!primeira&&ehDia(id)){
+   const j=juntarDia(docs[id],la[id]);
+   if(!mesmos(j.v,docs[id].v))mudou=true;
+   if(!mesmos(j.v,la[id].v))falta=true;
+   docs[id]=j;
+  }else if(!docs[id]||primeira||la[id].t>docs[id].t){docs[id]=la[id];mudou=true}
+  else if(docs[id].t>la[id].t)falta=true;
+ }
+ for(const id in docs)if(!la[id])falta=true;
  if(mudou){gravar('heroina-docs',docs);aoMudar(docs)}
  return falta;
 };
@@ -89,7 +120,8 @@ return {REPO,LINK,
  ligada:()=>!!conta,
  semMural:()=>!!conta?.muralFalhou,
  guardar(id,v){
-  docs[id]={t:Math.max(Date.now(),(docs[id]?.t||0)+1),v};
+  const t=Math.max(Date.now(),(docs[id]?.t||0)+1);
+  docs[id]=ehDia(id)?{t,v,f:horas(docs[id],v,t)}:{t,v};
   const ok=gravar('heroina-docs',docs);
   if(conta&&!conta.problema){clearTimeout(espera);espera=setTimeout(sincronizar,4000)}
   return ok},
