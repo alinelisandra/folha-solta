@@ -151,7 +151,8 @@ const render=digitando=>{
    quest('',name('Refeições completas','+1, +2 e +7 XP',mealsN(d)===3),grid('g3',['Café','Almoço','Jantar'].map((n,i)=>tog('me'+i,n,meals[i],()=>set({meals:meals.map((v,j)=>j===i?!v:v)}))))),
    quest('one',name('Frutas e verduras','+10 XP',d.veg),tog('vg','Comi',d.veg,()=>set({veg:!d.veg})))),
   group(sweets(d,set)));
- const n=Math.max(8,lvl+4,...Object.keys(data.prizes).map(i=>+i+1));
+ /* com wishlist, só aparecem os baús ativos e o atual; os genéricos ficam para quem ainda não tem wishlist */
+ const n=Math.max(...((data.wishlist.items||[]).length?[lvl]:[8,lvl+4]),...Object.keys(data.prizes).map(i=>+i+1));
  const cards=Array.from({length:n},(_,i)=>({i,p:prize(i)}));
  const suit={};TYPES.forEach((t,k)=>cards.filter(c=>kind(c.p)[2]===k).sort((a,b)=>cost(a.i)-cost(b.i)||a.i-b.i).forEach((c,j)=>suit[c.i]=RANK[Math.min(j,12)]));
  const card=({i,p})=>{const open=i<lvl-1,got=!!data.claimed[i],k=kind(p)[2],b=btn('c'+i,null,false,()=>show(i));
@@ -165,6 +166,7 @@ const render=digitando=>{
  const won=[...wk].filter(k=>weekXp(new Date(k+'T12:00'))>=BOSS).length;
  $('badges').replaceChildren(...[['Primeiro passo',all.some(x=>xp(x)>0)],['7 dias seguidos em movimento',st>=7],['Primeiro chefe derrotado',won>=1],['10 treinos',all.filter(x=>(x.train||[]).length).length>=10],['Sereia: 7 dias com água completa',all.filter(x=>x.water>=6).length>=7]].map(([n,ok])=>{const li=el('li',ok?'ok':'');li.innerHTML=MED(ok);li.append(el('span','',n+(ok?'':' (falta)')));return li}));
  if(chest!==null)fill();
+ if(ed)edConfere();$('edita').disabled=!ready;
  if(focus&&document.activeElement?.id!==focus){$(focus)?.focus({preventScroll:true});if(caret!==null)$('cmin')?.setSelectionRange(caret,caret)}
 };
 let hitT;
@@ -204,6 +206,60 @@ $('addf').onsubmit=e=>{e.preventDefault();const name=$('np').value.trim(),gbp=+$
 $('close').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 $('dlg').onclose=()=>{const i=chest;chest=null;$('c'+i)?.focus({preventScroll:true})};
 
+/* editar baús: mexe num rascunho, e só Salvar grava. Desativado é o prêmio que está na wishlist e em nenhum baú.
+   Baús já abertos ou recebidos ficam presos no começo, porque a conta de XP refaz a história na ordem deles. */
+let ed=null;
+const edFixos=()=>Math.max(level()-1,...Object.keys(data.claimed).map(i=>+i+1));
+const edFoto=()=>JSON.stringify([edFixos(),data.prizes,data.wishlist]);
+const edNovo=()=>{const f=edFixos(),p=list(data.prizes),on=p.slice(f).filter(Boolean),em=new Set(p);
+ ed={f,on,off:(data.wishlist.items||[]).map(x=>x.name).filter(n=>!em.has(n)),foto:edFoto(),ini:on.join('\n'),de:{},puxa:null}};
+const edPrizes=()=>({...Object.fromEntries(Object.entries(data.prizes).filter(([i])=>+i<ed.f)),...Object.fromEntries(ed.on.map((n,i)=>[ed.f+i,n]))});
+const edMudou=()=>ed.on.join('\n')!==ed.ini;
+const edConta=()=>{
+ [...$('edon').children].forEach((r,i)=>r.querySelector('small').textContent=(ed.f+i+1)+'º, '+nf(toXp(extra(ed.on[i]).gbp))+' XP');
+ const era=data.prizes,a=level();let b=a;try{data.prizes=edPrizes();b=level()}finally{data.prizes=era}
+ $('edmsg').textContent=b>a?'Ao salvar, '+(b-a===1?'1 baú abre':b-a+' baús abrem')+' com o XP que você já tem.':'';
+ $('edsalva').disabled=!edMudou()};
+const edLinha=(n,on)=>{
+ const row=el('div','ei'),tx=el('span','',n),b=el('button','lk',on?'Desativar':'Reativar');row.dataset.n=n;tx.append(el('small','',on?'':nf(toXp(extra(n).gbp))+' XP'));
+ b.type='button';b.setAttribute('aria-label',b.textContent+' '+n);
+ b.onclick=()=>{const de=on?ed.on:ed.off,i=de.indexOf(n);de.splice(i,1);if(on){ed.de[n]=i;ed.off.unshift(n)}else ed.on.splice(ed.de[n]??ed.on.length,0,n);
+  edMostra();if(!on){const r=edAcha(n);r.scrollIntoView({block:'center'});r.classList.add('novo')}};
+ if(on){const h=el('button','pega');h.type='button';h.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg>';h.setAttribute('aria-label','Mover '+n+'. Arraste ou use as setas');
+  h.onpointerdown=e=>{if(e.button===0&&e.isPrimary){e.preventDefault();edPuxa(row,h,e)}};
+  h.onkeydown=e=>{const d={ArrowUp:-1,ArrowDown:1}[e.key],i=ed.on.indexOf(n),j=i+d;if(!d)return;e.preventDefault();if(ed.puxa||j<0||j>=ed.on.length)return;
+   ed.on.splice(i,1);ed.on.splice(j,0,n);edMostra();edAcha(n).querySelector('.pega').focus()};
+  row.append(h)}
+ const fig=el('i');fig.innerHTML=pic(n);row.append(fig,tx,b);return row};
+const edAcha=n=>[...$('edon').children].find(r=>r.dataset.n===n);
+const edMostra=()=>{
+ $('edfix').textContent=ed.f?(ed.f===1?'1 baú já aberto fica como está.':ed.f+' baús já abertos ficam como estão.'):'';
+ $('edon').replaceChildren(...ed.on.map(n=>edLinha(n,true)));$('edoff').replaceChildren(...ed.off.map(n=>edLinha(n,false)));$('edofft').hidden=!ed.off.length;edConta()};
+/* quem anda no DOM são os vizinhos: tirar do lugar a linha puxada cortaria o toque no iPhone */
+const edPuxa=(row,h,e0)=>{
+ if(ed.puxa)return;
+ const L=$('edon'),D=$('edlg'),pega=e0.clientY-row.getBoundingClientRect().top;let y=e0.clientY,quadro;
+ const lugar=()=>{const topo=Math.max(-8,Math.min(L.offsetHeight-row.offsetHeight+8,y-L.getBoundingClientRect().top-pega)),pos=r=>r.offsetTop-L.offsetTop;let v;
+  while((v=row.previousElementSibling)&&topo<pos(v)+v.offsetHeight/2)row.after(v);
+  while((v=row.nextElementSibling)&&topo+row.offsetHeight>pos(v)+v.offsetHeight/2)row.before(v);
+  row.style.transform='translateY('+(topo-pos(row))+'px)'};
+ const rola=()=>{const r=D.getBoundingClientRect(),c=y-r.top-70,b=y-(r.bottom-$('edpe').offsetHeight-60),v=c<0?c:b>0?b:0;
+  if(v){D.scrollTop+=Math.max(-14,Math.min(14,v/4));lugar()}quadro=requestAnimationFrame(rola)};
+ const anda=e=>{if(e.pointerId===e0.pointerId){y=e.clientY;lugar()}};
+ const para=()=>{cancelAnimationFrame(quadro);removeEventListener('pointermove',anda);removeEventListener('pointerup',solta);removeEventListener('pointercancel',solta);row.classList.remove('puxa');row.style.transform='';if(ed)ed.puxa=null};
+ const solta=e=>{if(e.pointerId!==e0.pointerId)return;para();ed.on=[...L.children].map(r=>r.dataset.n);edConta()};
+ ed.puxa=para;row.classList.add('puxa');addEventListener('pointermove',anda);addEventListener('pointerup',solta);addEventListener('pointercancel',solta);quadro=requestAnimationFrame(rola)};
+/* chegou mudança de outro aparelho com a janela aberta: recomeça do que vale agora */
+const edConfere=()=>{if(ed.foto===edFoto())return;const mexeu=edMudou()||ed.puxa;ed.puxa?.();edNovo();edMostra();if(mexeu)$('edmsg').textContent='Os baús mudaram em outro aparelho. Confira e edite de novo.'};
+$('edita').onclick=()=>{edNovo();edMostra();$('edlg').showModal();$('edlg').scrollTop=0};
+$('edsalva').onclick=()=>{
+ const p=edPrizes(),items=data.wishlist.items||[],soltos=ed.off.filter(n=>!items.some(x=>x.name===n));ed=null;$('edlg').close();
+ /* prêmio antigo que só existia no baú: entra na wishlist para poder voltar */
+ if(soltos.length)save('wishlist',{items:[...items,...soltos.map(name=>({name}))]});
+ save('prizes',p)};
+$('edfecha').onclick=()=>$('edlg').close();$('edlg').onclick=e=>{if(e.target===$('edlg')&&!edMudou())$('edlg').close()};
+$('edlg').onclose=()=>{ed?.puxa?.();ed=null;$('edita').focus({preventScroll:true})};
+
 /* dados: um documento por dia, mais prizes, claimed, wishlist e casa (dicas da rotina).
    copia.js guarda no aparelho e envia para o repositório privado. */
 const put=(o,id,v)=>{if(id.startsWith('day-'))o.days[id.slice(4)]=v;else if(id in o&&id!=='days')o[id]=v};
@@ -241,7 +297,7 @@ copia.iniciar(load,painel,()=>{const p=progress();return {a:p.lvl,b:p.have}});
 
 /* versão nova: a página confere versao.txt ao abrir e ao voltar para a frente, e se troca sozinha.
    Os pontos e a chave ficam no localStorage, que nada aqui apaga. */
-const VERSAO='folha-4a646e6699';
+const VERSAO='folha-6642511d12';
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;let nova='',tocou=false,vendo=false;
  sw.register('sw.js',{updateViaCache:'none'}).catch(()=>{});

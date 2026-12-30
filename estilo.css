@@ -81,6 +81,15 @@ dialog h4{margin:18px 0 6px;font-size:18px;font-weight:600;color:var(--red)}
 .add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.add input{flex:1 1 200px;min-height:44px;border:1.6px solid var(--ink);border-radius:9px 12px 8px 13px;background:var(--card);padding:8px 12px}.add .v{flex:0 1 130px}
 dialog .foot{position:sticky;bottom:-20px;background:var(--bg);padding:12px 0 20px;margin-bottom:-20px}.foot button{width:100%}
 
+.edita{margin-top:10px;border:0;background:none;color:#f3c3cd;padding:0;text-decoration:underline;text-underline-offset:4px}
+#edlg{padding:20px 14px}#edon,#edoff{margin-top:10px}
+.ei{display:flex;align-items:center;gap:8px;min-height:60px;padding:4px 0;border-bottom:1px solid var(--line);line-height:1.25}.ei>i{flex:none;display:flex}.ei svg{width:42px;height:42px;background:#fbf6ea;border-radius:8px;padding:3px}
+.ei>span{flex:1;font-size:15px;overflow-wrap:anywhere}.ei small{display:block;color:var(--mut);font-size:14px}
+.ei .lk{flex:none;border:0;background:none;padding:0 2px;font-size:14px;color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.ei .pega{flex:none;width:44px;height:52px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.ei .pega svg{width:24px;height:24px;padding:0;background:none;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round}
+.ei.puxa{position:relative;z-index:1;background:var(--card);border-radius:10px;box-shadow:0 6px 18px #0005}.ei.puxa .pega{cursor:grabbing}.ei.novo{background:var(--pink);border-radius:10px}
+#edoff .ei{padding-left:8px}#edoff .ei>i{opacity:.55}#edpe{z-index:2}#edmsg{font-size:15px;color:var(--red)}#edmsg:not(:empty){margin-bottom:10px}
+
 @media(min-width:560px){.cards{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px}.cards svg{width:88px;height:88px}.cards span{font-size:15px}.g4{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:860px){.book{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;border-radius:14px;box-shadow:0 14px 34px #0008;position:relative}.page{padding:34px 40px 40px}.book::after{content:"";position:absolute;inset:0 calc(50% - 34px);background:linear-gradient(90deg,transparent,#2b1a1c2b 49%,#2b1a1c55 50%,#2b1a1c2b 51%,transparent);pointer-events:none}.book{grid-template-rows:auto 1fr}.page:nth-child(2){grid-area:1/2/3/3}.track{grid-area:2/1}}
 @keyframes lunge{40%{transform:translateX(120px) rotate(4deg)}}
