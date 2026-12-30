@@ -298,12 +298,13 @@ $('chavef').onsubmit=async e=>{e.preventDefault();const b=$('liga'),c=$('chave')
  if(r==='ok'){$('chave').value='';$('cfg').close();$('status').textContent='Pontos conectados'}
  else $('cmsg').textContent={fora:'Sem conexão com o GitHub agora. Tente de novo.',vencida:'O GitHub não reconheceu essa chave. Copie de novo e cole inteira.',negada:'Essa chave não alcança o repositório '+copia.REPO+'. Confira o repositório escolhido e a permissão Contents: Read and write.'}[r]||'Não deu certo agora. Tente de novo.'};
 $('sai').onclick=()=>{copia.desligar();$('cfg').close()};
-/* os dois únicos números que saem daqui: baú atual e XP juntado nele */
-copia.iniciar(load,painel,()=>{const p=progress();return {a:p.lvl,b:p.have}});
+/* os três únicos números que saem daqui: baú atual, XP juntado nele e o código do prêmio (FNV-1a do nome; 0 sem prêmio) */
+const codigo=n=>{if(!n)return 0;let h=2166136261;for(const b of new TextEncoder().encode(n))h=Math.imul(h^b,16777619);return h>>>0};
+copia.iniciar(load,painel,()=>{const p=progress();return {a:p.lvl,b:p.have,c:codigo(data.prizes[p.lvl-1])}});
 
 /* versão nova: a página confere versao.txt ao abrir e ao voltar para a frente, e se troca sozinha.
    Os pontos e a chave ficam no localStorage, que nada aqui apaga. */
-const VERSAO='folha-80bb65fd32';
+const VERSAO='folha-8466b3766d';
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;let nova='',tocou=false,vendo=false;
  sw.register('sw.js',{updateViaCache:'none'}).catch(()=>{});

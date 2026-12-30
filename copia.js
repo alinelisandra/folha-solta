@@ -1,6 +1,6 @@
 'use strict';
 /* Guarda os pontos no aparelho e mantém uma cópia num repositório privado do GitHub.
-   O mural é um gist secreto só com dois números, a e b, que o widget lê sem chave.
+   O mural é um gist secreto só com três números, a, b e c, que o widget lê sem chave.
    Cada documento leva a hora em que mudou (t); ao juntar aparelho e GitHub, vale o mais recente.
    Nos dias, cada item leva a própria hora (f), e a junção é item por item: dois aplicativos podem marcar o mesmo dia. */
 const copia=(()=>{
